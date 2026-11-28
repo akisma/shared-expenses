@@ -42,15 +42,15 @@ P = net payments Kathy → Jess (Kathy→Jess positive, Jess→Kathy negative)
 Kathy owes Jess = (J − K) / 2 − P      (negative means Jess owes Kathy)
 ```
 
-Each person's fair share is half the combined total, so the lower spender pays **half the difference**. Check with the old note: Jess spends $2,005.00 and Kathy $830.36, so Kathy owes $587.32. These are the November lists, leaving out "Paid 1000" and "430.18". Settling up means adding a Payments row, and the balance returns to about $0.
+Each person's fair share is half the combined total, so the lower spender pays **half the difference** (confirmed). Check with the old note: Jess spends $2,005.00 and Kathy $830.36, so Kathy owes $587.32. These are the November lists, leaving out "Paid 1000" and "430.18". Settling up means adding a Payments row, and the balance returns to about $0.
 
 The Summary tab also shows totals for the current period, so the twice-monthly check-in still works.
 
 ### Jess's side: Monarch → Sheet, weekly
 
-1. **Monarch rules** (one-time manual setup in the Monarch app) auto-tag transactions in shared categories with `Split`. Candidates: Groceries, Restaurants, Rideshare/Travel, Household, Pets, Utilities. Jess confirms the list.
+1. **Monarch rules** (one-time manual setup in the Monarch app) auto-tag transactions in **Groceries, Restaurants, and Household** with `Split`. Anything else that's shared, like travel, rideshare or hotels, Jess tags `Split` by hand in Monarch. The job picks those up the same way.
 2. **Weekly job** (Monday morning):
-   - logs in to Monarch through the unofficial `monarchmoney` API, **read-only**
+   - logs in to Monarch, **read-only**, through `monarchmoneycommunity`. That's the maintained community fork of the unofficial `monarchmoney` library, and it uses the `api.monarch.com` domain. MFA is handled with a TOTP secret.
    - fetches **posted** transactions tagged `Split` from the last 14 days. The overlap catches transactions that posted late.
    - skips any Monarch ID already in the Jess tab (idempotent)
    - appends new rows with **Shared? checked**
@@ -70,15 +70,14 @@ Recommended: a **Google Form** (What · Amount · Date, defaulting to today) sav
 - **Job fails** (login expired, API change): the email says it failed. It never writes a partial batch silently.
 - **Kathy's expense isn't final yet** (like "Sheets" in the old note, with no amount): she leaves Amount blank. Blank rows count as $0 and are highlighted until filled in.
 
-## Open questions
+### Opening balance
 
-1. **Where the job runs.**
-   - (a) GitHub Actions weekly cron: free, doesn't depend on the laptop being awake, credentials stored in repo secrets.
-   - (b) launchd on Jess's Mac: simplest, but it skips runs while the Mac sleeps.
+The sheet starts where the November note ends. November's entries are seeded as rows: Jess's 11 items ($2,005.00), Kathy's 8 items ($830.36) plus "Sheets" with the amount blank, and a Payments row for the $1,000 Kathy paid Jess. "430.18" in Kathy's list was a running subtotal, not an expense, so it isn't seeded. Starting balance: Kathy owes Jess $587.32 − $1,000 = **−$412.68**, meaning Jess owes Kathy $412.68 before "Sheets" is added.
 
-   Recommend (a), provided a Monarch login with MFA works headless from CI. That needs to be checked first.
-2. **Who sends the email.** Recommend a small Apps Script trigger on the Sheet that emails from Jess's Gmail. That means no SMTP setup in the job.
-3. **Exact category list** for the Monarch `Split` rules.
-4. **Settlement rule:** confirm the lower spender pays *half* the difference, not the full difference.
-5. **Old note oddities:** what were "Paid 1000" in Jess's list and the unlabeled "430.18" in Kathy's? This affects whether to seed an opening balance.
-6. **Should Kathy see Jess's unreviewed rows?** Default: yes, visible right away. Rows get unchecked within the week.
+## Decisions
+
+- Settlement: the lower spender pays half the difference.
+- Auto-tagged categories: Groceries, Restaurants, Household.
+- The job runs on a GitHub Actions weekly cron, with launchd on Jess's Mac as a fallback. Before building, a spike must confirm a headless MFA login from CI. The library can raise `CaptchaRequiredException`, which might happen from data-center IPs.
+- The weekly email is sent by an Apps Script trigger on the Sheet.
+- Kathy sees new rows right away. Jess's exceptions get unchecked within the week.

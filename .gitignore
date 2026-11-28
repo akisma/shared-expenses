@@ -155,3 +155,11 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+# Monarch session tokens
+.mm/
+*.pickle
